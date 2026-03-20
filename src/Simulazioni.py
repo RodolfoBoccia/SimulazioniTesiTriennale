@@ -8,7 +8,21 @@ import networkx as nx
 import numpy as np
 
 
-def plot_mec_graph(alpha):
+def calculate_edge_weight(p_success):
+    tti = 0.5  # Numerologia 5G 30kHz (ms)
+
+    # COMPONENTE STOCASTICA (SCHEDULING)
+    # np.random.geometric restituisce il numero di tentativi fino al successo
+    num_frames = np.random.geometric(p=p_success)
+    scheduling_delay = num_frames * tti
+
+    # RUMORE
+    noise = np.random.normal(0, 0.02)
+
+    weight = scheduling_delay + noise
+    return max(tti, weight)
+
+def plot_mec_graph(alpha, p):
     # Creazione del grafo
     G = nx.Graph()
 
@@ -43,13 +57,12 @@ def plot_mec_graph(alpha):
             distance = np.linalg.norm(np.array(pos1) - np.array(pos2))
             max_distance = (width / (grid_size - 1)) * 1.5  # Permetti adiacenze diagonali
             if distance <= max_distance:
-                weight = round(1/(G.nodes[node1]['Rate'] * G.nodes[node2]['Rate']), 3)  # Peso come prodotto dei Rate
+                weight = calculate_edge_weight(p)
                 edges.append((node1, node2, weight))
 
     # Aggiungi gli archi al grafo con i pesi
     for u, v, w in edges:
         G.add_edge(u, v, weight=w)
-
 
     return G, positions
 
