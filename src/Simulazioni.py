@@ -1,16 +1,25 @@
 import random
-from statistics import median
-import matplotlib.patches as mpatches
-import matplotlib.axes as ax
-
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 
 
-def plot_mec_graph(alpha):
+def calculate_edge_weight(p_success):
+    tti = 0.5  # Numerologia 5G 30kHz (ms)
+
+    # COMPONENTE STOCASTICA (SCHEDULING)
+    # np.random.geometric restituisce il numero di tentativi fino al successo
+    num_frames = np.random.geometric(p=p_success)
+    scheduling_delay = num_frames * tti
+
+    # RUMORE
+    noise = np.random.exponential(scale=0.2)
+    weight = scheduling_delay + noise
+    return weight
+
+def plot_mec_graph(alpha, p):
     # Creazione del grafo
-    G = nx.Graph()
+    graph = nx.Graph()
 
     # Generazione di 36 nodi con posizioni regolari su un'area di circa 10x10 km
     num_nodes = 36
@@ -32,7 +41,11 @@ def plot_mec_graph(alpha):
 
     # Aggiungi i nodi al grafo con i loro attributi
     for node in positions.keys():
-        G.add_node(node, Rate=abs(random.betavariate(alpha, 2)), Usage=abs(random.betavariate(2, 2)))
+        # Media 0.3, Deviazione standard 0.1
+        val = np.random.normal(0.4, 0.2)
+        # Forza il valore nell'intervallo [0.1, 0.6]
+        clipped_val = np.clip(val, 0.1, 0.6)
+        graph.add_node(node, Rate=abs(random.betavariate(alpha, 2)), Usage=clipped_val)
 
     # Creazione di archi tra nodi adiacenti e diagonali
     edges = []
@@ -43,15 +56,14 @@ def plot_mec_graph(alpha):
             distance = np.linalg.norm(np.array(pos1) - np.array(pos2))
             max_distance = (width / (grid_size - 1)) * 1.5  # Permetti adiacenze diagonali
             if distance <= max_distance:
-                weight = round(1/(G.nodes[node1]['Rate'] * G.nodes[node2]['Rate']), 3)  # Peso come prodotto dei Rate
+                weight = calculate_edge_weight(p)
                 edges.append((node1, node2, weight))
 
     # Aggiungi gli archi al grafo con i pesi
     for u, v, w in edges:
-        G.add_edge(u, v, weight=w)
+        graph.add_edge(u, v, weight=w)
 
-
-    return G, positions
+    return graph, positions
 
 
 def generate_random_path(G, length):
@@ -688,6 +700,7 @@ def crea_grafico(subplot_index, dati, titolo, max_val):
     # Aggiungi la legenda (in questo caso è gestita direttamente dai label delle barre)
     plt.legend(loc='best')
 
+'''
 def main():
     migrazione = []
     media = []
@@ -976,3 +989,4 @@ def main():
 
 if __name__ == '__main__':
     main()
+'''
